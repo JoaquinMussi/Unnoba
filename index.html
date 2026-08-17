@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío Fórmula SAE - Unnoba ET Motorsport</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .modal-hidden { opacity: 0; pointer-events: none; }
+        .modal-visible { opacity: 1; pointer-events: auto; }
+        .light-indicator { transition: background-color 0.1s, box-shadow 0.1s; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 md:p-8">
+
+    <div id="welcome-modal" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4 transition-opacity duration-500 modal-visible">
+        <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-blue-500/50 max-w-md w-full text-center relative overflow-hidden">
+            <div class="absolute -top-20 -left-20 w-40 h-40 bg-blue-600 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+            <div class="absolute -bottom-20 -right-20 w-40 h-40 bg-emerald-600 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+            
+            <h1 class="text-4xl font-bold text-blue-500 mb-2 relative z-10">Desafío Fórmula SAE</h1>
+            <p class="text-slate-400 mb-8 relative z-10">Unnoba ET Motorsport</p>
+            
+            <div class="space-y-5 text-left relative z-10">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Nombre o Apodo <span class="text-red-400">*</span></label>
+                    <input type="text" id="welcome-name" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Ej: Joaquín">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Instagram <span class="text-red-400">*</span></label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 font-bold">@</span>
+                        <input type="text" id="welcome-insta" class="w-full bg-slate-700 border border-slate-600 rounded-lg pl-9 pr-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="usuario">
+                    </div>
+                </div>
+                <span id="welcome-error" class="text-red-400 text-sm hidden font-semibold block mt-2 text-center"></span>
+            </div>
+            
+            <button id="btn-welcome-submit" onclick="startChallenge()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-lg shadow-blue-500/30 mt-8 relative z-10 text-lg">
+                Ingresar y Jugar
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL FINAL -->
+    <div id="result-modal" class="fixed inset-0 bg-black/80 z-[50] flex items-center justify-center transition-opacity duration-300 modal-hidden backdrop-blur-sm p-4">
+        <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 max-w-md w-full transform transition-transform text-center overflow-y-auto max-h-[90vh]">
+            <h2 class="text-3xl font-bold text-blue-500 mb-2">¡Desafío Completado!</h2>
+            <p class="text-slate-400 mb-6">Piloto: <span id="modal-name" class="font-bold text-white text-lg"></span></p>
+
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-6 space-y-3">
+                <div class="flex justify-between text-slate-300">
+                    <span>Reflejos en Semáforo:</span>
+                    <span class="font-mono font-bold text-amber-400"><span id="modal-reaction-time" class="text-xs font-normal mr-1"></span><span id="modal-reaction-score">0</span> pts</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                    <span>Decisión en Pista:</span>
+                    <span class="font-mono font-bold text-white"><span id="modal-event-score">0</span> pts</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                    <span>Trivia (5 preg.):</span>
+                    <span class="font-mono font-bold text-white"><span id="modal-test-score">0</span> pts</span>
+                </div>
+                <div class="border-t border-slate-700 pt-3 flex justify-between text-xl">
+                    <span class="font-bold text-emerald-400">PUNTAJE TOTAL:</span>
+                    <span class="font-mono font-bold text-emerald-400"><span id="modal-total-score">0</span> / 120</span>
+                </div>
+                <div id="record-message" class="text-yellow-400 font-bold text-center mt-3 hidden animate-pulse">¡NUEVO RÉCORD PERSONAL! 🏆</div>
+            </div>
+
+            <div class="flex gap-3 mb-6">
+                <button onclick="openAnswersModal()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-lg">
+                    Ver Corrección
+                </button>
+                <button onclick="resetSimulator()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-blue-500/30">
+                    Siguiente
+                </button>
+            </div>
+
+            <!-- Redes Sociales y QR -->
+            <div class="bg-slate-900/50 p-6 rounded-xl border border-blue-500/30 max-w-sm mx-auto flex flex-col items-center">
+                <h3 class="text-lg font-bold text-blue-400 mb-4">¡Seguinos en Instagram!</h3>
+                <a href="https://www.instagram.com/unnobaetmotorsport?igsh=NjB4cTI1NDFkZ2lm" target="_blank" rel="noopener noreferrer" class="hover:opacity-80 transition-opacity flex flex-col items-center">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://www.instagram.com/unnobaetmotorsport?igsh=NjB4cTI1NDFkZ2lm&color=3b82f6" alt="QR Instagram Unnoba ET MotorSport" class="w-40 h-40 rounded-lg shadow-lg mb-4 bg-white p-2">
+                </a>
+                <a href="https://www.instagram.com/unnobaetmotorsport?igsh=NjB4cTI1NDFkZ2lm" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:text-blue-400 font-semibold flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                    @unnobaetmotorsport
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RESPUESTAS -->
+    <div id="answers-modal" class="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center transition-opacity duration-300 modal-hidden backdrop-blur-sm p-4">
+        <div class="bg-slate-800 p-6 rounded-2xl shadow-2xl border border-slate-700 max-w-2xl w-full flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-4">
+                <h2 class="text-2xl font-bold text-blue-400">Revisión de la Trivia</h2>
+                <button onclick="closeAnswersModal()" class="text-slate-400 hover:text-white transition-colors" title="Cerrar">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div id="answers-panel" class="overflow-y-auto pr-2 space-y-3 scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-slate-800 flex-grow text-left">
+                <!-- Generado por JS -->
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-700">
+                <button onclick="closeAnswersModal()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                    Volver a Resultados
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMACIÓN ELIMINAR -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center transition-opacity duration-300 modal-hidden backdrop-blur-sm p-4">
+        <div class="bg-slate-800 p-6 rounded-xl shadow-2xl border border-red-500/50 max-w-sm w-full text-center">
+            <h3 class="text-xl font-bold text-red-400 mb-2">¿Eliminar participante?</h3>
+            <p class="text-slate-300 mb-6" id="confirm-text">¿Seguro que querés eliminar este registro?</p>
+            <div class="flex gap-4 justify-center">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded text-white font-semibold transition-colors">Cancelar</button>
+                <button id="btn-confirm-delete" class="px-4 py-2 bg-red-600 hover:bg-red-500 rounded text-white font-semibold transition-colors">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <!-- HEADER -->
+        <header class="bg-slate-800 p-6 rounded-xl shadow-lg border border-slate-700 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-blue-500 mb-1">Desafío Fórmula SAE</h1>
+                <p class="text-sm text-slate-400">Unnoba ET Motorsport - Jugá y competí</p>
+            </div>
+            <div class="flex flex-col items-center md:items-end bg-slate-900/50 px-4 py-2 rounded-lg border border-slate-700 min-w-[200px]">
+                <span class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Piloto Activo</span>
+                <span id="display-player-name" class="text-white font-bold text-lg leading-none">--</span>
+                <span id="display-player-insta" class="text-blue-400 text-sm mt-1">@--</span>
+            </div>
+        </header>
+
+        <!-- SECCIÓN PRINCIPAL: JUEGOS vs LEADERBOARD -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
+            
+            <div class="xl:col-span-8 space-y-6">
+                
+                <!-- 1. SEMÁFORO DE LARGADA (Reflejos) -->
+                <div class="bg-slate-800 p-6 rounded-xl shadow-lg border border-slate-700 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-amber-500 text-slate-900 text-xs font-bold px-3 py-1 rounded-bl-lg">HASTA 50 PTS</div>
+                    <h2 class="text-2xl font-bold text-amber-400 mb-2">1. Prueba de Reflejos</h2>
+                    <p class="text-sm text-slate-400 mb-6 border-b border-slate-600 pb-4">Esperá a que se apaguen las 5 luces rojas y tocá el botón lo más rápido posible para simular la largada. (Cuidado con adelantarte).</p>
+                    
+                    <div class="flex justify-center gap-3 mb-8" id="semaforo">
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-slate-700 light-indicator"></div>
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-slate-700 light-indicator"></div>
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-slate-700 light-indicator"></div>
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-slate-700 light-indicator"></div>
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-slate-700 light-indicator"></div>
+                    </div>
+                    
+                    <button id="btn-reaction" onmousedown="handleReaction(event)" ontouchstart="handleReaction(event)" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-5 rounded-xl transition-all transform active:scale-95 shadow-lg shadow-blue-500/20 text-2xl uppercase tracking-wider select-none">
+                        Iniciar Secuencia
+                    </button>
+                    <p id="reaction-feedback" class="text-center font-bold text-xl mt-4 hidden"></p>
+                </div>
+
+                <!-- 2. IMPREVISTOS -->
+                <div class="bg-red-900/20 p-6 rounded-xl shadow-lg border border-red-500/30 relative">
+                    <div class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">20 PTS</div>
+                    <h2 class="text-2xl font-bold text-red-400 mb-2">2. Decisión en Pista</h2>
+                    <p id="event-desc" class="text-sm text-slate-300 mb-4 border-b border-red-500/20 pb-4">Demostrá tus reflejos mentales: si surge un problema en carrera, elegí la mejor opción rápido.</p>
+                    <button id="btn-generate-event" onclick="generateEvent()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-red-500/20 text-lg">
+                        Ver situación
+                    </button>
+                    
+                    <div id="event-action-container" class="mt-4 hidden flex-col">
+                        <p id="event-q" class="text-base font-semibold text-white mb-4"></p>
+                        <div id="event-opts" class="space-y-3 mb-6 text-sm text-slate-200 bg-slate-900/50 p-4 rounded-lg border border-slate-700"></div>
+                        <button id="event-submit" onclick="checkEventAnswer()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-lg transition-colors">
+                            Confirmar Decisión
+                        </button>
+                        <p id="event-feedback" class="text-lg font-bold mt-4 hidden text-center"></p>
+                    </div>
+                </div>
+
+                <!-- 3. TRIVIA -->
+                <div class="bg-slate-800 p-6 rounded-xl shadow-lg border border-slate-700 relative">
+                    <div class="absolute top-0 right-0 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">50 PTS</div>
+                    <h2 class="text-2xl font-semibold mb-6 border-b border-slate-600 pb-4 text-white">3. Trivia Tuerca</h2>
+                    
+                    <div id="quiz-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm mb-8">
+                        <!-- Creado por JS -->
+                    </div>
+                    
+                    <div class="text-center pt-4 border-t border-slate-700">
+                        <button onclick="finishParticipation()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-12 rounded-xl shadow-xl shadow-emerald-500/20 transition-transform transform hover:scale-105 text-lg">
+                            Entregar y Ver Resultados
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LEADERBOARD CLOUD -->
+            <div class="xl:col-span-4 bg-slate-800 p-6 rounded-xl shadow-lg border border-slate-700 flex flex-col max-h-[850px]">
+                <div class="flex justify-between items-center mb-4 border-b border-slate-600 pb-4">
+                    <h2 class="text-2xl font-semibold text-white flex items-center gap-2">
+                        Ranking del Día
+                    </h2>
+                    <div class="flex flex-col items-end gap-2">
+                        <span id="connection-status" class="text-xs font-normal text-emerald-400 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Firebase
+                        </span>
+                        <!-- Botón Exportar (Solo Admin) -->
+                        <button id="btn-export" onclick="exportToCSV()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-1 px-2 rounded transition-colors shadow flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Exportar
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-y-auto flex-grow pr-2 scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-slate-800" style="scrollbar-width: thin;">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-slate-400 uppercase bg-slate-900 sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th class="px-4 py-3 rounded-tl-lg">Participante</th>
+                                <th class="px-4 py-3 text-right">Pts</th>
+                                <th id="admin-th" class="px-4 py-3 text-center rounded-tr-lg w-10 hidden"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="divide-y divide-slate-700/50">
+                            <tr><td colspan="3" id="loading-td" class="text-center py-4 text-slate-500 italic">Conectando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // --- CONFIGURACIÓN DE FIREBASE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCVC8nykZ7YwJgYTboGsL-jIBwAl_xYWTs",
+            authDomain: "simulador-sae.firebaseapp.com",
+            projectId: "simulador-sae",
+            storageBucket: "simulador-sae.firebasestorage.app",
+            messagingSenderId: "803602492032",
+            appId: "1:803602492032:web:613b01b91c529d14859465",
+            measurementId: "G-VYMH63ZVBW"
+        };
+
+        const useFirebase = firebaseConfig.apiKey !== "TU_API_KEY" && firebaseConfig.apiKey.length > 10;
+
+        let app, db, auth;
+        if (useFirebase) {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isAdmin = urlParams.get('admin') === 'true';
+
+        // --- AUDIO (Tone.js) ---
+        let isAudioInitialized = false;
+        let polySynth;
+
+        async function initAudio() {
+            if(isAudioInitialized) return;
+            await Tone.start();
+            polySynth = new Tone.PolySynth(Tone.Synth).toDestination();
+            polySynth.volume.value = -8; 
+            isAudioInitialized = true;
+        }
+
+        window.playSound = function(type) {
+            if(!isAudioInitialized || !polySynth) return;
+            const now = Tone.now();
+            if (type === 'success') {
+                polySynth.triggerAttackRelease(["C5", "E5"], "8n", now);
+            } else if (type === 'error') {
+                polySynth.triggerAttackRelease(["C3", "Eb3"], "8n", now);
+            } else if (type === 'finish') {
+                polySynth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+                polySynth.triggerAttackRelease(["C5", "E5", "G5"], "4n", now + 0.2);
+            } else if (type === 'bip') {
+                polySynth.triggerAttackRelease("C5", "32n", now);
+            }
+        };
+
+        // --- ESTADO GLOBAL JS ---
+        let leaderboardData = []; 
+        let indexToDelete = null;
+        let currentPlayerName = "";
+        let currentPlayerInsta = "";
+        let currentUserId = null;
+
+        // ESTADO JUEGOS
+        let reactionState = 'idle'; // idle, sequence, ready, done
+        let sequenceTimeout;
+        let goTime;
+        let reactionScore = 0;
+        let reactionMs = 0;
+        
+        let currentEvent = null;
+        let eventScore = 0;
+        let currentEventObj = null;
+        let lastEventId = null;
+
+        window.eventDesc = document.getElementById('event-desc');
+
+        async function initApp() {
+            if (isAdmin) {
+                document.getElementById('admin-th').classList.remove('hidden');
+                document.getElementById('btn-export').classList.remove('hidden');
+                document.getElementById('loading-td').colSpan = "3";
+            }
+
+            const statusBadge = document.getElementById('connection-status');
+
+            if (!useFirebase) {
+                console.warn("Firebase no está configurado. El simulador funcionará en Modo Local.");
+                statusBadge.className = "text-xs font-normal text-amber-400 flex items-center gap-1";
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Modo Local';
+                renderLeaderboard();
+                return;
+            }
+
+            try {
+                await signInAnonymously(auth);
+                listenToLeaderboard();
+            } catch (error) {
+                console.error("Error autenticando con Firebase:", error);
+                statusBadge.className = "text-xs font-normal text-red-400 flex items-center gap-1";
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Auth Error';
+                document.getElementById('leaderboard-body').innerHTML = `<tr><td colspan="${isAdmin ? '3' : '2'}" class="text-center py-4 text-red-500 font-bold">Error de Autenticación.<br><span class="text-xs font-normal text-slate-400">Activá "Anónimo" en Firebase Authentication.</span></td></tr>`;
+            }
+        }
+
+        window.startChallenge = function() {
+            const nameInput = document.getElementById('welcome-name').value.trim();
+            let instaInput = document.getElementById('welcome-insta').value.trim();
+            const errorMsg = document.getElementById('welcome-error');
+
+            if (!nameInput || !instaInput) {
+                errorMsg.innerText = "Completá ambos campos para empezar.";
+                errorMsg.classList.remove('hidden'); 
+                return;
+            }
+
+            if (instaInput.startsWith('@')) instaInput = instaInput.substring(1);
+            
+            // Lógica de Ingreso Único (Registro o Retorno automático)
+            const existingUser = leaderboardData.find(entry => entry.name.toLowerCase() === nameInput.toLowerCase());
+
+            if (existingUser) { 
+                // Verificamos que sea la misma persona con el mismo Instagram
+                if (existingUser.instagram.toLowerCase() !== instaInput.toLowerCase()) {
+                    errorMsg.innerText = "Ese apodo ya está en uso por otro usuario.";
+                    errorMsg.classList.remove('hidden'); 
+                    return;
+                }
+                currentUserId = existingUser.id; 
+            } else {
+                currentUserId = null; // Usuario nuevo
+            }
+
+            // Iniciar motor de audio interactivo (sin await bloqueante)
+            initAudio().catch(e => console.warn("Audio init warning:", e));
+
+            currentPlayerName = nameInput;
+            currentPlayerInsta = instaInput;
+            document.getElementById('display-player-name').innerText = currentPlayerName;
+            document.getElementById('display-player-insta').innerText = `@${currentPlayerInsta}`;
+
+            errorMsg.classList.add('hidden');
+            
+            const welcomeModal = document.getElementById('welcome-modal');
+            welcomeModal.classList.remove('flex');
+            welcomeModal.classList.add('hidden');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        function listenToLeaderboard() {
+            const q = query(collection(db, "sae_scores"), orderBy("score", "desc"));
+            onSnapshot(q, (snapshot) => {
+                leaderboardData = [];
+                snapshot.forEach(doc => { leaderboardData.push({ id: doc.id, ...doc.data() }); });
+                renderLeaderboard();
+            }, (error) => {
+                console.error("Error leyendo leaderboard:", error);
+                const statusBadge = document.getElementById('connection-status');
+                statusBadge.className = "text-xs font-normal text-red-400 flex items-center gap-1";
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Reglas Error';
+                document.getElementById('leaderboard-body').innerHTML = `<tr><td colspan="${isAdmin ? '3' : '2'}" class="text-center py-4 text-red-500 font-bold">Error de Base de Datos.<br><span class="text-xs font-normal text-slate-400">Revisá las reglas de Firestore (if true).</span></td></tr>`;
+            });
+        }
+
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+            
+            if(leaderboardData.length === 0){
+                tbody.innerHTML = `<tr><td colspan="${isAdmin ? '3' : '2'}" class="text-center py-4 text-slate-500 italic">No hay registros aún. Sé el primero.</td></tr>`;
+                return;
+            }
+
+            leaderboardData.forEach((entry, idx) => {
+                let badgeClass = "text-slate-500";
+                if(idx === 0) badgeClass = "text-yellow-400";
+                if(idx === 1) badgeClass = "text-slate-300";
+                if(idx === 2) badgeClass = "text-amber-600";
+                
+                let instaDisplay = (isAdmin && entry.instagram) ? `<span class="block text-xs text-blue-400 mt-0.5">@${entry.instagram}</span>` : '';
+
+                let trHtml = `
+                    <tr class="hover:bg-slate-700/50 transition-colors border-b border-slate-700/30">
+                        <td class="px-4 py-3 font-medium text-white">
+                            <div class="flex items-start gap-2">
+                                <span class="${badgeClass} font-bold w-5 shrink-0 mt-0.5">${idx + 1}.</span> 
+                                <div class="truncate">
+                                    <span class="truncate block" title="${entry.name}">${entry.name}</span>
+                                    ${instaDisplay}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-right font-mono text-emerald-400 font-bold text-base">${entry.score}</td>
+                `;
+
+                if (isAdmin) {
+                    trHtml += `
+                        <td class="px-4 py-3 text-center">
+                            <button onclick="openConfirmModal(${idx})" class="text-slate-500 hover:text-red-400 transition-colors" title="Eliminar registro">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    `;
+                }
+
+                trHtml += `</tr>`;
+                tbody.innerHTML += trHtml;
+            });
+        }
+
+        window.handleReaction = function(e) {
+            if(e) e.preventDefault(); 
+            
+            const btn = document.getElementById('btn-reaction');
+            const feedback = document.getElementById('reaction-feedback');
+            const lights = document.querySelectorAll('.light-indicator');
+
+            if (reactionState === 'idle') {
+                reactionState = 'sequence';
+                btn.innerText = "Esperá la verde...";
+                btn.classList.replace('bg-blue-600', 'bg-slate-700');
+                btn.classList.replace('hover:bg-blue-500', 'hover:bg-slate-600');
+                feedback.classList.add('hidden');
+                
+                let lightIndex = 0;
+                
+                const turnOnLight = () => {
+                    if(reactionState !== 'sequence') return; 
+                    
+                    lights[lightIndex].classList.replace('bg-slate-900', 'bg-red-500');
+                    lights[lightIndex].classList.replace('border-slate-700', 'border-red-600');
+                    lights[lightIndex].style.boxShadow = "0 0 15px #ef4444";
+                    playSound('bip');
+                    
+                    lightIndex++;
+                    
+                    if(lightIndex < 5) {
+                        sequenceTimeout = setTimeout(turnOnLight, 1000); 
+                    } else {
+                        let randomDelay = 500 + Math.random() * 2000;
+                        sequenceTimeout = setTimeout(() => {
+                            if(reactionState !== 'sequence') return;
+                            
+                            lights.forEach(l => {
+                                l.classList.replace('bg-red-500', 'bg-slate-900');
+                                l.classList.replace('border-red-600', 'border-slate-700');
+                                l.style.boxShadow = "none";
+                            });
+                            
+                            reactionState = 'ready';
+                            goTime = Date.now();
+                            btn.innerText = "¡ACELERAR!";
+                            btn.classList.replace('bg-slate-700', 'bg-emerald-600');
+                            btn.classList.replace('hover:bg-slate-600', 'hover:bg-emerald-500');
+                        }, randomDelay);
+                    }
+                };
+                sequenceTimeout = setTimeout(turnOnLight, 800);
+            } 
+            else if (reactionState === 'sequence') {
+                clearTimeout(sequenceTimeout);
+                reactionState = 'done';
+                reactionScore = 0;
+                
+                lights.forEach(l => {
+                    l.classList.replace('bg-red-500', 'bg-slate-900');
+                    l.classList.replace('border-red-600', 'border-slate-700');
+                    l.style.boxShadow = "none";
+                });
+                
+                btn.innerText = "Falso Arranque";
+                btn.disabled = true;
+                btn.classList.replace('bg-slate-700', 'bg-red-600');
+                btn.classList.remove('hover:bg-slate-600');
+                
+                feedback.innerHTML = "¡Te adelantaste! (+0 pts)";
+                feedback.className = "text-center font-bold text-xl mt-4 block text-red-400";
+                playSound('error');
+            }
+            else if (reactionState === 'ready') {
+                reactionMs = Date.now() - goTime;
+                reactionState = 'done';
+                
+                reactionScore = Math.floor(50 * (1000 - reactionMs) / 1000);
+                if (reactionScore < 0) reactionScore = 0;
+                if (reactionScore > 50) reactionScore = 50;
+
+                btn.innerText = `Tiempo: ${reactionMs} ms`;
+                btn.disabled = true;
+                btn.classList.replace('bg-emerald-600', 'bg-slate-800');
+                btn.classList.replace('hover:bg-emerald-500', 'hover:bg-slate-700');
+                
+                feedback.innerHTML = `¡Reflejos rápidos! (+${reactionScore} pts)`;
+                feedback.className = "text-center font-bold text-xl mt-4 block text-emerald-400";
+                playSound('success');
+            }
+        };
+
+        const events = [
+            { id: 'rain', title: "🌧️ Lluvia torrencial repentina", desc: "El auto derrapa en cada curva al acelerar.", q: "¿Qué decisión tomás inmediatamente?", opts: ["Acelerar para llegar más rápido", "Entrar a boxes por neumáticos de lluvia", "Frenar en el medio de la pista"], ans: 1, feedback: "Los neumáticos de lluvia evacúan el agua." },
+            { id: 'overheating', title: "🌡️ Motor Sobrecalentado", desc: "Se encendió la luz roja de temperatura en el tablero.", q: "¿Qué haces para salvar el motor?", opts: ["Acelerar más para meter aire", "Apagar el auto en plena recta", "Bajar el ritmo y usar marchas altas"], ans: 2, feedback: "Bajar las RPM reduce drásticamente el calor interno del motor." },
+            { id: 'tires', title: "🛞 Neumáticos gastados", desc: "El auto patina excesivamente de atrás a la salida de las curvas.", q: "¿Qué te indica este comportamiento?", opts: ["Las gomas perdieron su agarre (grip)", "Están demasiado frías", "Tienen demasiada presión de aire"], ans: 0, feedback: "Una goma desgastada (sin dibujo o lisa) pierde su capacidad de tracción." },
+            { id: 'slipstream', title: "💨 Recta final (Rebufo)", desc: "Estás pegado al auto de adelante en la recta principal.", q: "¿Qué técnica usás para pasarlo al final de la recta?", opts: ["Tocarle bocina", "Pegarte atrás para cortar el viento (Rebufo)", "Frenar y doblar por el pasto"], ans: 1, feedback: "La succión rompe el viento por vos y te da velocidad extra gratis." }
+        ];
+
+        window.generateEvent = function() {
+            document.getElementById('btn-generate-event').classList.add('hidden');
+            let ev;
+            do { ev = events[Math.floor(Math.random() * events.length)]; } while (ev.id === lastEventId);
+            lastEventId = ev.id; currentEvent = ev.id; currentEventObj = ev;
+            
+            window.eventDesc.innerHTML = `<span class="font-bold text-red-300 text-xl block mb-3">${ev.title}</span><span class="text-sm text-slate-300 block mb-4 border-b border-red-500/20 pb-4">${ev.desc}</span>`;
+            document.getElementById('event-q').innerText = ev.q;
+            
+            const optsContainer = document.getElementById('event-opts');
+            optsContainer.innerHTML = '';
+            ev.opts.forEach((opt, idx) => {
+                optsContainer.innerHTML += `
+                    <label class="flex items-center space-x-3 cursor-pointer text-slate-300 hover:text-white p-3 rounded-lg border border-slate-600 bg-slate-800 transition-colors hover:border-blue-500">
+                        <input type="radio" name="event-choice" value="${idx}" class="accent-red-500 w-5 h-5">
+                        <span class="font-medium text-base">${opt}</span>
+                    </label>`;
+            });
+            
+            document.getElementById('event-action-container').classList.remove('hidden');
+            document.getElementById('event-action-container').classList.add('flex');
+        };
+
+        window.checkEventAnswer = function() {
+            const selected = document.querySelector('input[name="event-choice"]:checked');
+            const feedback = document.getElementById('event-feedback');
+            feedback.classList.remove('hidden');
+            
+            if (!selected) {
+                feedback.innerHTML = "⚠️ Seleccioná una opción rápido.";
+                feedback.className = "text-lg font-bold mt-4 text-yellow-400 text-center block";
+                return;
+            }
+
+            if (parseInt(selected.value) === currentEventObj.ans) {
+                eventScore = 20; 
+                feedback.innerHTML = `¡Excelente decisión! (+20 pts)<br><span class="text-sm font-normal text-slate-300 block mt-2">${currentEventObj.feedback}</span>`;
+                feedback.className = "text-lg font-bold mt-4 block text-emerald-400 text-center bg-slate-900/80 p-4 rounded-lg border border-emerald-500/30";
+                playSound('success');
+            } else {
+                eventScore = 0;
+                feedback.innerHTML = `Mala decisión (+0 pts).<br><span class="text-sm font-normal text-slate-300 block mt-2"><strong>Tip:</strong> ${currentEventObj.feedback}</span>`;
+                feedback.className = "text-lg font-bold mt-4 block text-red-400 text-center bg-slate-900/80 p-4 rounded-lg border border-red-500/30";
+                playSound('error');
+            }
+            
+            document.querySelectorAll('input[name="event-choice"]').forEach(r => r.disabled = true);
+            document.getElementById('event-submit').classList.add('hidden');
+        };
+
+        const allQuestions = [
+            { q: "¿Qué significan las siglas 'F1'?", opts: ["Fuerza 1", "Fórmula 1", "Federación 1"], ans: 1 },
+            { q: "¿Para qué sirve principalmente el alerón en un auto?", opts: ["Para estética", "Para empujar el auto hacia abajo y ganar agarre", "Para gastar menos nafta"], ans: 1 },
+            { q: "¿Qué pedal NO tiene un auto de carreras moderno?", opts: ["Freno", "Acelerador", "Embrague en el pie"], ans: 2 },
+            { q: "¿De qué color es la bandera de final de carrera?", opts: ["Roja", "Verde", "A cuadros"], ans: 2 },
+            { q: "¿Qué famosa marca tiene un caballo saltando?", opts: ["Porsche", "Ferrari", "Lamborghini"], ans: 1 },
+            { q: "¿Qué es un 'Pit Stop'?", opts: ["Parada en boxes", "Un choque", "La largada"], ans: 0 },
+            { q: "¿Qué función cumple el aceite en el motor?", opts: ["Dar potencia", "Lubricar para evitar fricción", "Enfriar los asientos"], ans: 1 },
+            { q: "¿Salir primero en la largada se llama?", opts: ["Pole Position", "Hole in one", "Vuelta rápida"], ans: 0 },
+            { q: "¿Qué son los neumáticos 'Slick'?", opts: ["Para nieve", "Lisas para asfalto seco", "Con pinchos"], ans: 1 }
+        ];
+
+        let currentQuizQuestions = [];
+
+        window.renderQuiz = function() {
+            const quizContainer = document.getElementById('quiz-container');
+            quizContainer.innerHTML = '';
+            
+            let shuffled = [...allQuestions].sort(() => 0.5 - Math.random());
+            currentQuizQuestions = shuffled.slice(0, 5); 
+
+            currentQuizQuestions.forEach((q, i) => {
+                let html = `<div class="bg-slate-700/40 p-4 rounded-lg border border-slate-600"><p class="font-semibold mb-3 text-slate-100">${i + 1}. ${q.q}</p><div class="space-y-2">`;
+                q.opts.forEach((opt, j) => {
+                    html += `
+                    <label class="flex items-center space-x-3 cursor-pointer text-slate-300 hover:text-white p-2 rounded border border-transparent bg-slate-800/50 hover:border-slate-500 transition-colors">
+                        <input type="radio" name="q${i}" value="${j}" class="accent-emerald-500 w-4 h-4">
+                        <span class="leading-tight font-medium">${opt}</span>
+                    </label>`;
+                });
+                html += `</div></div>`;
+                quizContainer.innerHTML += html;
+            });
+        };
+
+        window.finishParticipation = async function() {
+            if(!currentPlayerName) { 
+                alert("Error de usuario. Recargá la página."); 
+                return; 
+            }
+            
+            let quizScore = 0;
+            let answersHtml = ''; 
+            currentQuizQuestions.forEach((q, i) => {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                let userVal = selected ? parseInt(selected.value) : -1;
+                let isCorrect = userVal === q.ans;
+                
+                if (isCorrect) quizScore += 10; 
+
+                answersHtml += `<div class="bg-slate-900/80 p-3 rounded border ${isCorrect ? 'border-emerald-500/50' : 'border-red-500/50'}">
+                    <p class="text-sm font-semibold mb-1">${i+1}. ${q.q}</p>
+                    <p class="text-xs text-emerald-400 font-bold">✓ Correcta: ${q.opts[q.ans]}</p>
+                    ${!isCorrect && userVal !== -1 ? `<p class="text-xs text-red-400 mt-1">✗ Tu respuesta: ${q.opts[userVal]}</p>` : ''}
+                    ${!isCorrect && userVal === -1 ? `<p class="text-xs text-red-400 mt-1">✗ Sin responder</p>` : ''}
+                </div>`;
+            });
+            document.getElementById('answers-panel').innerHTML = answersHtml;
+
+            const totalScore = reactionScore + eventScore + quizScore; 
+            playSound('finish');
+            
+            const recordMessage = document.getElementById('record-message');
+            recordMessage.classList.add('hidden');
+
+            let existingUserObj = currentUserId ? leaderboardData.find(u => u.id === currentUserId) : null;
+
+            if (useFirebase) {
+                try {
+                    if (currentUserId) {
+                        if (totalScore > existingUserObj.score) {
+                            recordMessage.classList.remove('hidden');
+                            await updateDoc(doc(db, "sae_scores", currentUserId), {
+                                score: totalScore, timestamp: new Date().getTime()
+                            });
+                        }
+                    } else {
+                        const newDocRef = await addDoc(collection(db, "sae_scores"), {
+                            name: currentPlayerName, instagram: currentPlayerInsta,
+                            score: totalScore, timestamp: new Date().getTime()
+                        });
+                        currentUserId = newDocRef.id; 
+                    }
+                } catch (error) { console.error("Error: ", error); }
+            } else {
+                if (currentUserId) {
+                    if (totalScore > existingUserObj.score) {
+                        recordMessage.classList.remove('hidden');
+                        existingUserObj.score = totalScore;
+                    }
+                } else {
+                    let newId = Date.now().toString();
+                    leaderboardData.push({ id: newId, name: currentPlayerName, instagram: currentPlayerInsta, score: totalScore });
+                    currentUserId = newId;
+                }
+                leaderboardData.sort((a, b) => b.score - a.score);
+                renderLeaderboard();
+            }
+
+            document.getElementById('modal-name').innerText = currentPlayerName;
+            document.getElementById('modal-reaction-time').innerText = reactionMs > 0 ? `(${reactionMs}ms)` : `(Falso Arr.)`;
+            document.getElementById('modal-reaction-score').innerText = reactionScore;
+            document.getElementById('modal-event-score').innerText = eventScore;
+            document.getElementById('modal-test-score').innerText = quizScore;
+            document.getElementById('modal-total-score').innerText = totalScore;
+            
+            document.getElementById('result-modal').classList.remove('modal-hidden');
+        };
+
+        window.openAnswersModal = () => document.getElementById('answers-modal').classList.remove('modal-hidden');
+        window.closeAnswersModal = () => document.getElementById('answers-modal').classList.add('modal-hidden');
+
+        window.openConfirmModal = (index) => {
+            indexToDelete = index;
+            document.getElementById('confirm-modal').classList.remove('modal-hidden');
+        };
+        window.closeConfirmModal = () => { 
+            document.getElementById('confirm-modal').classList.add('modal-hidden'); 
+            indexToDelete = null; 
+        };
+
+        document.getElementById('btn-confirm-delete').onclick = async () => {
+            if (indexToDelete !== null) {
+                if (useFirebase) await deleteDoc(doc(db, "sae_scores", leaderboardData[indexToDelete].id));
+                else { leaderboardData.splice(indexToDelete, 1); renderLeaderboard(); }
+                window.closeConfirmModal();
+            }
+        };
+
+        window.exportToCSV = () => {
+            if (!isAdmin) return;
+            let csvContent = "data:text/csv;charset=utf-8,Posicion,Nombre,Instagram,Puntaje Total\n";
+            leaderboardData.forEach((row, index) => {
+                let name = row.name ? row.name.replace(/,/g, '') : ""; 
+                let insta = row.instagram ? row.instagram.replace(/,/g, '') : "";
+                csvContent += `${index + 1},${name},${insta},${row.score}\n`;
+            });
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI(csvContent));
+            link.setAttribute("download", "Participantes_Desafio_SAE.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        window.resetSimulator = function() {
+            document.getElementById('result-modal').classList.add('modal-hidden');
+            document.getElementById('answers-modal').classList.add('modal-hidden');
+            
+            currentPlayerName = ""; currentPlayerInsta = ""; currentUserId = null;
+            document.getElementById('welcome-name').value = "";
+            document.getElementById('welcome-insta').value = "";
+            
+            const welcomeModal = document.getElementById('welcome-modal');
+            welcomeModal.classList.remove('hidden');
+            welcomeModal.classList.add('flex');
+
+            reactionState = 'idle'; reactionScore = 0; reactionMs = 0;
+            const btn = document.getElementById('btn-reaction');
+            btn.disabled = false; btn.innerText = "Iniciar Secuencia";
+            btn.className = "w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-5 rounded-xl transition-all transform active:scale-95 shadow-lg shadow-blue-500/20 text-2xl uppercase tracking-wider select-none";
+            document.getElementById('reaction-feedback').classList.add('hidden');
+            document.querySelectorAll('.light-indicator').forEach(l => {
+                l.className = "w-12 h-12 rounded-full bg-slate-900 border-2 border-slate-700 light-indicator";
+                l.style.boxShadow = "none";
+            });
+
+            currentEvent = null; currentEventObj = null; eventScore = 0;
+            window.eventDesc.innerHTML = "Demostrá tus reflejos mentales: si surge un problema en carrera, elegí la mejor opción rápido.";
+            document.getElementById('btn-generate-event').classList.remove('hidden');
+            document.getElementById('event-action-container').classList.add('hidden');
+            document.getElementById('event-action-container').classList.remove('flex');
+            document.getElementById('event-submit').classList.remove('hidden');
+            document.getElementById('event-feedback').classList.add('hidden');
+
+            window.renderQuiz();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        initApp();
+        window.renderQuiz();
+    </script>
+</body>
+</html>
